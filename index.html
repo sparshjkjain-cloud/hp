@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tom & Jerry — Character Chatbot (Fan-made)</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#0f1724; --accent:#ffd166; --muted:#9aa4b2; --tom:#6ea8fe; --jerry:#ffb86b;
+      --glass: rgba(255,255,255,0.04);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071025 0%, #081126 60%, #041018 100%);color:#e6eef6}
+    .app{max-width:980px;margin:32px auto;padding:20px;display:grid;grid-template-columns:320px 1fr;gap:20px}
+
+    /* sidebar */
+    .sidebar{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:18px;border-radius:14px;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(2,8,23,0.6)}
+    .brand{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .logo{width:52px;height:52px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px}
+    .logo.tom{background:linear-gradient(135deg,#2b6cff,#6ea8fe);color:#07102a}
+    .logo.jerry{background:linear-gradient(135deg,#ff9a3c,#ffb86b);color:#3b1e00}
+    h1{font-size:18px;margin:0}
+    p.desc{color:var(--muted);margin:8px 0 16px;font-size:13px}
+
+    .chooser{display:flex;gap:12px}
+    .card{background:var(--glass);padding:10px;border-radius:12px;cursor:pointer;flex:1;display:flex;align-items:center;gap:10px;border:1px solid transparent}
+    .card.active{border-color:rgba(255,255,255,0.06);box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+    .meta{font-size:13px}
+    .meta small{display:block;color:var(--muted);font-size:12px}
+
+    .prefs{margin-top:18px}
+    .btn{display:inline-block;padding:8px 12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.06);cursor:pointer}
+
+    /* main chat */
+    .chat{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:14px;padding:18px;display:flex;flex-direction:column;min-height:560px;box-shadow:0 6px 18px rgba(2,8,23,0.6)}
+    .chathead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+    .avatar{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800}
+    .avatar.tom{background:linear-gradient(135deg,#2b6cff,#6ea8fe);color:#07102a}
+    .avatar.jerry{background:linear-gradient(135deg,#ff9a3c,#ffb86b);color:#3b1e00}
+    .title{font-size:16px}
+    .sub{color:var(--muted);font-size:13px}
+
+    .messages{flex:1;overflow:auto;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(0,0,0,0.02), transparent);box-shadow:inset 0 2px 0 rgba(255,255,255,0.01)}
+    .msg{display:flex;margin-bottom:10px;gap:10px;align-items:flex-end}
+    .msg.me{justify-content:flex-end}
+    .bubble{max-width:74%;padding:10px 12px;border-radius:12px;line-height:1.3;font-size:14px}
+    .bubble.me{background:linear-gradient(180deg,#0b1a2b,#082033);border:1px solid rgba(255,255,255,0.03)}
+    .bubble.them{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border:1px solid rgba(255,255,255,0.04)}
+    .bubble.tom{border-left:4px solid var(--tom)}
+    .bubble.jerry{border-left:4px solid var(--jerry)}
+    .meta-time{display:block;color:var(--muted);font-size:11px;margin-top:6px}
+
+    .inputrow{display:flex;gap:10px;padding-top:12px}
+    textarea.input{flex:1;min-height:48px;max-height:120px;padding:10px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit;resize:none}
+    button.send{padding:10px 14px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--accent),#ffd59a);cursor:pointer;font-weight:700;color:#07102a}
+
+    .hint{font-size:12px;color:var(--muted);margin-top:8px}
+
+    /* small screens */
+    @media (max-width:880px){.app{grid-template-columns:1fr;max-width:760px;padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div id="miniLogo" class="logo tom">T</div>
+        <div>
+          <h1>Tom & Jerry — Character Chatbot</h1>
+          <p class="desc">Fan-made, single-file chat UI. Choose who you want to talk to — Tom (grumpy cat) or Jerry (clever mouse) — then type your message.</p>
+        </div>
+      </div>
+
+      <div class="chooser" role="tablist">
+        <div id="pickTom" class="card active" role="tab" tabindex="0" aria-selected="true" data-persona="tom">
+          <div class="logo tom" style="width:40px;height:40px;border-radius:8px">T</div>
+          <div class="meta">
+            <strong>Tom</strong>
+            <small>Blunt, dramatic, clumsy (but lovable)</small>
+          </div>
+        </div>
+
+        <div id="pickJerry" class="card" role="tab" tabindex="0" aria-selected="false" data-persona="jerry">
+          <div class="logo jerry" style="width:40px;height:40px;border-radius:8px">J</div>
+          <div class="meta">
+            <strong>Jerry</strong>
+            <small>Quick-witted, mischievous, playful</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="prefs">
+        <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
+          <button id="clearBtn" class="btn">Clear chat</button>
+          <button id="exportBtn" class="btn">Export JSON</button>
+        </div>
+        <p class="hint">Tip: Try asking for a joke, starting with "Hi", or "Let's race".</p>
+      </div>
+    </aside>
+
+    <main class="chat" aria-live="polite">
+      <div class="chathead">
+        <div id="avatar" class="avatar tom">T</div>
+        <div>
+          <div class="title" id="title">Talking to Tom</div>
+          <div class="sub" id="subtitle">Personality: sarcastic, dramatic, sometimes soft</div>
+        </div>
+      </div>
+
+      <div id="messages" class="messages" role="log" aria-relevant="additions"></div>
+
+      <div>
+        <div class="inputrow">
+          <textarea id="input" class="input" placeholder="Say something to Tom or Jerry..."></textarea>
+          <button id="send" class="send">Send</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="hint">Responses are generated locally (no server). This is fan-made and not affiliated with the original creators.</div>
+          <div style="font-size:12px;color:var(--muted);">Local demo</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // --- Simple character-driven chatbot (client-side only) ---
+    const state = {
+      persona: 'tom',
+      history: []
+    };
+
+    const personas = {
+      tom: {
+        name: 'Tom',
+        short: 'grumpy cat',
+        avatarChar: 'T',
+        styleClass: 'tom',
+        responses: {
+          greet: ["Oh, it's you. What now?","Hello. Try not to get in trouble.","Hi. I'm planning my next nap — careful."],
+          joke: ["I tripped over a yarn, the yarn started a support group.","Why did the cat sit on the computer? To keep an eye on the mouse!"],
+          chase: ["Bring it on — prepare to be outfoxed!","If I chase you, it's only because you stole my sandwich."],
+          boast: ["I am elegant. Mostly.","I look dashing when I nap."],
+          default: ["Hmph.","...interesting.","You're lucky my schedule includes mischief today."]
+        }
+      },
+      jerry: {
+        name: 'Jerry',
+        short: 'clever mouse',
+        avatarChar: 'J',
+        styleClass: 'jerry',
+        responses: {
+          greet: ["Hey! Fancy a nibble?","Hello — watch your step, I set tiny traps!","Hi! I'm winning already."],
+          joke: ["I told the cheese a secret; it squeaked with excitement.","What's a mouse's favorite game? Hide and squeak!"] ,
+          chase: ["Try and catch me — you'll need speed and luck!","I'll dodge, weave, and celebrate with cheese."] ,
+          boast: ["Small but brilliant.","Outsmarting giant cats daily — call it a hobby."],
+          default: ["Hehe.","Gotcha.","That sounds like an opportunity."]
+        }
+      }
+    };
+
+    // DOM refs
+    const pickTom = document.getElementById('pickTom');
+    const pickJerry = document.getElementById('pickJerry');
+    const avatar = document.getElementById('avatar');
+    const title = document.getElementById('title');
+    const subtitle = document.getElementById('subtitle');
+    const messagesEl = document.getElementById('messages');
+    const input = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
+    const clearBtn = document.getElementById('clearBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const miniLogo = document.getElementById('miniLogo');
+
+    // initialization
+    function setPersona(p){
+      state.persona = p;
+      document.querySelectorAll('.card').forEach(c=>c.classList.remove('active'));
+      document.querySelector(`[data-persona="${p}"]`).classList.add('active');
+      const info = personas[p];
+      avatar.className = 'avatar ' + info.styleClass;
+      avatar.textContent = info.avatarChar;
+      title.textContent = `Talking to ${info.name}`;
+      subtitle.textContent = `Personality: ${info.short}`;
+      miniLogo.className = 'logo ' + info.styleClass;
+      miniLogo.textContent = info.avatarChar;
+    }
+
+    pickTom.addEventListener('click', ()=>setPersona('tom'));
+    pickJerry.addEventListener('click', ()=>setPersona('jerry'));
+
+    // allow keyboard selection
+    pickTom.addEventListener('keydown', (e)=>{if(e.key==='Enter'||e.key===' ') {e.preventDefault(); setPersona('tom')}});
+    pickJerry.addEventListener('keydown', (e)=>{if(e.key==='Enter'||e.key===' ') {e.preventDefault(); setPersona('jerry')}});
+
+    // message rendering
+    function appendMessage(who, text, opts={}){
+      const msg = document.createElement('div');
+      msg.className = 'msg ' + (who==='me' ? 'me' : 'them');
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble ' + (who==='me' ? 'me' : 'them ' + state.persona);
+      bubble.innerHTML = text.replace(/\n/g,'<br>');
+      if(opts.time !== false){
+        const t = document.createElement('div'); t.className='meta-time'; t.textContent = new Date().toLocaleTimeString(); bubble.appendChild(t);
+      }
+      msg.appendChild(bubble);
+      messagesEl.appendChild(msg);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    // tiny typing indicator
+    function typingIndicator(){
+      const id = document.createElement('div'); id.className='msg them';
+      id.innerHTML = '<div class="bubble them '+state.persona+'">'+
+        '<span class="dots">•••</span></div>';
+      messagesEl.appendChild(id);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return id;
+    }
+
+    // simple intent matching
+    function getIntent(text){
+      const t = text.toLowerCase();
+      if(/\b(hi|hello|hey|yo|hiya)\b/.test(t)) return 'greet';
+      if(/\b(joke|funny|laugh)\b/.test(t)) return 'joke';
+      if(/\b(chase|race|catch|hunt|run)\b/.test(t)) return 'chase';
+      if(/\b(what|who|how|why)\b/.test(t) && t.length<40) return 'question';
+      if(/\b(cheese|food|eat|hungry|snack)\b/.test(t)) return 'food';
+      if(/\b(sorry|apologize|oops)\b/.test(t)) return 'apology';
+      if(/\b(sing|song|hum)\b/.test(t)) return 'sing';
+      if(/\b(boast|me|i am|i'm|proud)\b/.test(t)) return 'boast';
+      return 'default';
+    }
+
+    function pickResponse(intent){
+      const p = personas[state.persona];
+      const pool = p.responses[intent] || p.responses.default;
+      return pool[Math.floor(Math.random()*pool.length)];
+    }
+
+    // generate reply
+    function generateReply(userText){
+      const intent = getIntent(userText);
+      // personality-specific twist
+      const base = pickResponse(intent);
+      const name = personas[state.persona].name;
+      let reply = base;
+
+      // small logic for question or food
+      if(intent==='question'){
+        if(/name/.test(userText.toLowerCase())) reply = `I'm ${name}. Duh.`;
+        else if(/age/.test(userText.toLowerCase())) reply = `Old enough to nap and young enough to prank.`;
+        else reply = base + ' (I wonder...)';
+      }
+
+      if(intent==='food'){
+        if(state.persona==='tom') reply = "Food? I prefer a calm nap over cheese — but snacks are welcome.";
+        else reply = "Cheese! Celebrate! I hide it in secret compartments.";
+      }
+
+      if(intent==='apology'){
+        if(state.persona==='tom') reply = "Hmph. Fine. But watch your tail.";
+        else reply = "Hehe, forgiven — but I'm still taking a tiny piece of cheese.";
+      }
+
+      if(intent==='sing'){
+        if(state.persona==='tom') reply = "La-la-la... more like 'la-lay on the couch'";
+        else reply = "(squeaky hum) — perfect pitch for a mouse.";
+      }
+
+      // playful additions
+      if(Math.random() < 0.06) reply += ' 😜';
+      return reply;
+    }
+
+    // send handler
+    function sendMessage(){
+      const text = input.value.trim();
+      if(!text) return;
+      appendMessage('me', escapeHtml(text));
+      state.history.push({who:'me',text,when:Date.now()});
+      input.value = '';
+
+      // show typing
+      const typingEl = typingIndicator();
+      const thinkTime = 500 + Math.min(1400, text.length*30 + Math.random()*600);
+      setTimeout(()=>{
+        // remove typing
+        typingEl.remove();
+        const reply = generateReply(text);
+        appendMessage('them', escapeHtml(reply));
+        state.history.push({who:'them',persona:state.persona,text:reply,when:Date.now()});
+        saveHistory();
+      }, thinkTime);
+    }
+
+    // utilities
+    function escapeHtml(s){
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    input.addEventListener('keydown',(e)=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); } });
+
+    clearBtn.addEventListener('click', ()=>{ if(confirm('Clear chat history?')){ state.history=[]; messagesEl.innerHTML=''; saveHistory(); } });
+
+    exportBtn.addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify({persona:state.persona,history:state.history},null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'tom-jerry-chat.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // persistence
+    function saveHistory(){ localStorage.setItem('tj.chat.v1', JSON.stringify({persona:state.persona,history:state.history})); }
+    function loadHistory(){
+      try{
+        const raw = localStorage.getItem('tj.chat.v1');
+        if(!raw) return;
+        const data = JSON.parse(raw);
+        if(data.persona) setPersona(data.persona);
+        if(Array.isArray(data.history)){
+          state.history = data.history;
+          messagesEl.innerHTML = '';
+          data.history.forEach(h=>{
+            appendMessage(h.who === 'me' ? 'me' : 'them', escapeHtml(h.text), {time:true});
+          });
+        }
+      }catch(e){console.warn('load failed',e)}
+    }
+
+    // start
+    setPersona('tom');
+    loadHistory();
+
+    // Accessibility: focus input
+    input.focus();
+
+    // small Easter egg: welcome message
+    (function welcome(){
+      const p = personas[state.persona];
+      appendMessage('them', `${p.name}: ${p.responses.greet[0]}`);
+      state.history.push({who:'them',persona:state.persona,text:p.responses.greet[0],when:Date.now()});
+      saveHistory();
+    })();
+  </script>
+</body>
+</html>
